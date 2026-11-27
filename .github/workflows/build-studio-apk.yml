@@ -14,10 +14,96 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Scaffold Gradle Android project if missing
+        run: |
+          if [ ! -f "gradlew" ] && [ ! -f "build.gradle" ] && [ ! -f "build.gradle.kts" ]; then
+            mkdir -p gradle/wrapper app/src/main/java/com/gjappstudio app/src/main/res/layout app/src/main/res/values
+            cat << 'EOF' > settings.gradle
+            rootProject.name = 'GJAppStudio'
+            include ':app'
+            EOF
+            cat << 'EOF' > build.gradle
+            buildscript {
+              repositories {
+                google()
+                mavenCentral()
+              }
+              dependencies {
+                classpath 'com.android.tools.build:gradle:8.3.2'
+              }
+            }
+            allprojects {
+              repositories {
+                google()
+                mavenCentral()
+              }
+            }
+            EOF
+            cat << 'EOF' > gradle.properties
+            android.useAndroidX=true
+            org.gradle.jvmargs=-Xmx2048m
+            EOF
+            cat << 'EOF' > app/build.gradle
+            plugins {
+              id 'com.android.application'
+            }
+            android {
+              namespace 'com.gjappstudio'
+              compileSdk 34
+              defaultConfig {
+                applicationId 'com.gjappstudio'
+                minSdk 24
+                targetSdk 34
+                versionCode 1
+                versionName '1.0'
+              }
+              buildTypes {
+                release {
+                  minifyEnabled false
+                }
+              }
+            }
+            EOF
+            if [ ! -f "app/src/main/AndroidManifest.xml" ]; then
+              if [ -f "AndroidManifest.xml" ]; then
+                cp AndroidManifest.xml app/src/main/AndroidManifest.xml
+              else
+                cat << 'EOF' > app/src/main/AndroidManifest.xml
+                <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+                  <application android:label="GJ App Studio">
+                    <activity android:name=".MainActivity" android:exported="true">
+                      <intent-filter>
+                        <action android:name="android.intent.action.MAIN" />
+                        <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                    </activity>
+                  </application>
+                </manifest>
+                EOF
+              fi
+            fi
+            cat << 'EOF' > app/src/main/java/com/gjappstudio/MainActivity.java
+            package com.gjappstudio;
+            import android.app.Activity;
+            import android.os.Bundle;
+            import android.widget.TextView;
+            public class MainActivity extends Activity {
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {
+                super.onCreate(savedInstanceState);
+                TextView tv = new TextView(this);
+                tv.setText("GJ App Studio");
+                setContentView(tv);
+              }
+            }
+            EOF
+            gradle wrapper --gradle-version 8.7 --distribution-type bin
+          fi
       - name: Grant execute permission for gradlew
-        run: chmod +x gradlew || true
+        run: chmod +x gradlew
       - name: Build Debug APK
-        run: ./gradlew assembleDebug || gradle assembleDebug
+        run: ./gradlew assembleDebug
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
