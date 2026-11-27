@@ -17,20 +17,25 @@ jobs:
       - name: Setup Android SDK
         run: |
           set -e
-          SDK_DIR="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"
+          SDK_DIR="/usr/local/lib/android/sdk"
+          if [ ! -d "$SDK_DIR" ]; then
+            SDK_DIR="$HOME/android-sdk"
+          fi
           export ANDROID_HOME="$SDK_DIR"
           export ANDROID_SDK_ROOT="$SDK_DIR"
-          SDKMANAGER=$(find "$SDK_DIR/cmdline-tools" -name "sdkmanager" -type f 2>/dev/null | head -n 1)
+          SDKMANAGER=$(find "$SDK_DIR" -name "sdkmanager" -type f 2>/dev/null | head -n 1)
           if [ -z "$SDKMANAGER" ]; then
-            mkdir -p "$SDK_DIR/cmdline-tools/latest"
+            mkdir -p "$SDK_DIR/cmdline-tools"
+            rm -rf "$SDK_DIR/cmdline-tools/latest" "$SDK_DIR/cmdline-tools/tmp_sdk"
             curl -fsSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o cmdline-tools.zip
-            unzip -q cmdline-tools.zip -d /tmp/cmdline-extract
-            if [ -d "/tmp/cmdline-extract/cmdline-tools" ]; then
-              cp -r /tmp/cmdline-extract/cmdline-tools/* "$SDK_DIR/cmdline-tools/latest/"
+            unzip -q cmdline-tools.zip -d "$SDK_DIR/cmdline-tools/tmp_sdk"
+            if [ -d "$SDK_DIR/cmdline-tools/tmp_sdk/cmdline-tools" ]; then
+              mv "$SDK_DIR/cmdline-tools/tmp_sdk/cmdline-tools" "$SDK_DIR/cmdline-tools/latest"
+              rm -rf "$SDK_DIR/cmdline-tools/tmp_sdk"
             else
-              cp -r /tmp/cmdline-extract/* "$SDK_DIR/cmdline-tools/latest/"
+              mv "$SDK_DIR/cmdline-tools/tmp_sdk" "$SDK_DIR/cmdline-tools/latest"
             fi
-            rm -rf cmdline-tools.zip /tmp/cmdline-extract
+            rm -f cmdline-tools.zip
             SDKMANAGER="$SDK_DIR/cmdline-tools/latest/bin/sdkmanager"
           fi
           chmod +x "$SDKMANAGER" || true
@@ -46,6 +51,46 @@ jobs:
             printf "rootProject.name = 'GJAppStudio'\ninclude ':app'\n" > settings.gradle
             printf "buildscript {\n  repositories { google(); mavenCentral() }\n  dependencies { classpath 'com.android.tools.build:gradle:8.3.2' }\n}\nallprojects {\n  repositories { google(); mavenCentral() }\n}\n" > build.gradle
             printf "android.useAndroidX=true\norg.gradle.jvmargs=-Xmx2048m\n" > gradle.properties
-            printf "plugins { id 'com.android.application' }\nandroid {\n  namespace 'com.gjappstudio'\n  compileSdk 34\n  defaultConfig {\n    applicationId 'com.gjappstudio'\n    minSdk 24\n    targetSdk 34\n    versionCode 1\n    versionName '1.0'\n  }\n  buildTypes { release { minifyEnabled false } }\n}\n" > app/build.gradle
-            printf "<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\">\n  <application android:label=\"@string/app_name\" android:theme=\"@style/Theme.StudioCore\">\n    
-            
+            printf "plugins {\n  id 'com.android.application'\n}\nandroid {\n  namespace 'com.gjappstudio'\n  compileSdk 34\n  defaultConfig {\n    applicationId 'com.gjappstudio'\n    minSdk 24\n    targetSdk 34\n    versionCode 1\n    versionName '1.0'\n  }\n  buildTypes {\n    release {\n      minifyEnabled false\n    }\n  }\n}\n" > app/build.gradle
+            printf "<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\">\n  <application android:label=\"@string/app_name\" android:theme=\"@style/Theme.StudioCore\">\n    <activity android:name=\".MainActivity\" android:exported=\"true\">\n      <intent-filter>\n        <action android:name=\"android.intent.action.MAIN\" />\n        <category android:name=\"android.intent.category.LAUNCHER\" />\n      </intent-filter>\n    </activity>\n  </application>\n</manifest>\n" > app/src/main/AndroidManifest.xml
+            for f in backup_rules.xml data_extraction_rules.xml network_security_config.xml; do
+              [ -f "$f" ] && cp "$f" "app/src/main/res/xml/$f"
+            done
+            [ -f "colors.xml" ] && cp colors.xml app/src/main/res/values/
+            [ -f "strings.xml" ] && cp strings.xml app/src/main/res/values/
+            [ -f "themes.xml" ] && cp themes.xml app/src/main/res/values/
+            for f in *.png; do
+              case "$f" in
+                ic_launcher*.png) ;;
+                *) [ -f "$f" ] && cp "$f" app/src/main/res/drawable/ ;;
+              esac
+            done
+            for f in ic_launcher*.png; do
+              if [ -f "$f" ]; then
+                for d in app/src/main/res/mipmap-*; do
+                  cp "$f" "$d/"
+                done
+              fi
+            done
+            for f in ic_launcher*.xml ic_gi_studio*.xml; do
+              [ -f "$f" ] && cp "$f" app/src/main/res/drawable/
+            done
+            if [ ! -f "app/src/main/res/values/strings.xml" ]; then
+              printf "<resources>\n  <string name=\"app_name\">GJ App Studio</string>\n</resources>\n" > app/src/main/res/values/strings.xml
+            fi
+            if ! grep -q "Theme.StudioCore" app/src/main/res/values/*.xml 2>/dev/null; then
+              printf "<resources>\n  <style name=\"Theme.StudioCore\" parent=\"android:Theme.Material.Light.NoActionBar\" />\n</resources>\n" > app/src/main/res/values/styles_fallback.xml
+            fi
+            printf "package com.gjappstudio;\n\nimport android.app.Activity;\nimport android.os.Bundle;\nimport android.widget.TextView;\n\npublic class MainActivity extends Activity {\n  @Override\n  protected void onCreate(Bundle savedInstanceState) {\n    super.onCreate(savedInstanceState);\n    TextView tv = new TextView(this);\n    tv.setText(\"GJ App Studio\");\n    setContentView(tv);\n  }\n}\n" > app/src/main/java/com/gjappstudio/MainActivity.java
+            gradle wrapper --gradle-version 8.7 --distribution-type bin
+          fi
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+      - name: Build Debug APK
+        run: ./gradlew assembleDebug
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: gj-app-studio-apk
+          path: "**/*.apk"
+          
