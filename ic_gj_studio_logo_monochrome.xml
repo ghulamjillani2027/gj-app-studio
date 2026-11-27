@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Left code angle bracket '<' -->
+    <path
+        android:fillColor="#0F172A"
+        android:pathData="M42,40 L31,54 L42,68 L46,64.8 L37.2,54 L46,43.2 Z" />
+    <!-- Right code angle bracket '>' -->
+    <path
+        android:fillColor="#0F172A"
+        android:pathData="M66,40 L77,54 L66,68 L62,64.8 L70.8,54 L62,43.2 Z" />
+    <!-- Center botanical leaf emblem -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M51,71 C51,62 51.5,51 62,38 C53,41 46,49 46,59 C46,64 48.5,68 51,71 Z"
+        android:strokeWidth="3.4"
+        android:strokeColor="#0F172A"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M51,73 C51,63 54,54 60,44"
+        android:strokeWidth="2.8"
+        android:strokeColor="#0F172A"
+        android:strokeLineCap="round" />
+</vector>

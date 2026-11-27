@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="studio_light_bg">#FFFBF8F3</color>
+    <color name="studio_sky_primary">#FF0D9488</color>
+    <color name="studio_teal">#FF0D9488</color>
+    <color name="studio_obsidian">#FF141C21</color>
+    <color name="studio_indigo">#FF7E6BA8</color>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+</resources>

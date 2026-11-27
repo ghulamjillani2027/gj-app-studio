@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <exclude domain="database" path="studio_core_private.db" />
+    <exclude domain="database" path="studio_core_private.db-wal" />
+    <exclude domain="database" path="studio_core_private.db-shm" />
+    <exclude domain="sharedpref" path="studio_core_encrypted_vault.xml" />
+    <exclude domain="sharedpref" path="studio_pricing_profile.xml" />
+    <exclude domain="sharedpref" path="studio_live_config_v1.xml" />
+    <exclude domain="file" path="backups" />
+    <exclude domain="file" path="diagnostics" />
+</full-backup-content>
