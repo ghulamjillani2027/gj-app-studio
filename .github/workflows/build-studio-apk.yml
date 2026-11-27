@@ -30,87 +30,19 @@ jobs:
           echo "$ANDROID_HOME/platform-tools" >> $GITHUB_PATH
       - name: Scaffold Gradle Android project if missing
         run: |
+          set -e
           if [ ! -f "gradlew" ] && [ ! -f "build.gradle" ] && [ ! -f "build.gradle.kts" ]; then
-            mkdir -p gradle/wrapper app/src/main/java/com/gjappstudio app/src/main/res/layout app/src/main/res/values
-            cat << 'EOF' > settings.gradle
-            rootProject.name = 'GJAppStudio'
-            include ':app'
-            EOF
-            cat << 'EOF' > build.gradle
-            buildscript {
-              repositories {
-                google()
-                mavenCentral()
-              }
-              dependencies {
-                classpath 'com.android.tools.build:gradle:8.3.2'
-              }
-            }
-            allprojects {
-              repositories {
-                google()
-                mavenCentral()
-              }
-            }
-            EOF
-            cat << 'EOF' > gradle.properties
-            android.useAndroidX=true
-            org.gradle.jvmargs=-Xmx2048m
-            EOF
-            cat << 'EOF' > app/build.gradle
-            plugins {
-              id 'com.android.application'
-            }
-            android {
-              namespace 'com.gjappstudio'
-              compileSdk 34
-              defaultConfig {
-                applicationId 'com.gjappstudio'
-                minSdk 24
-                targetSdk 34
-                versionCode 1
-                versionName '1.0'
-              }
-              buildTypes {
-                release {
-                  minifyEnabled false
-                }
-              }
-            }
-            EOF
-            if [ ! -f "app/src/main/AndroidManifest.xml" ]; then
-              if [ -f "AndroidManifest.xml" ]; then
-                cp AndroidManifest.xml app/src/main/AndroidManifest.xml
-              else
-                cat << 'EOF' > app/src/main/AndroidManifest.xml
-                <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-                  <application android:label="GJ App Studio">
-                    <activity android:name=".MainActivity" android:exported="true">
-                      <intent-filter>
-                        <action android:name="android.intent.action.MAIN" />
-                        <category android:name="android.intent.category.LAUNCHER" />
-                      </intent-filter>
-                    </activity>
-                  </application>
-                </manifest>
-                EOF
-              fi
+            mkdir -p gradle/wrapper app/src/main/java/com/gjappstudio
+            printf "rootProject.name = 'GJAppStudio'\ninclude ':app'\n" > settings.gradle
+            printf "buildscript {\n  repositories { google(); mavenCentral() }\n  dependencies { classpath 'com.android.tools.build:gradle:8.3.2' }\n}\nallprojects {\n  repositories { google(); mavenCentral() }\n}\n" > build.gradle
+            printf "android.useAndroidX=true\norg.gradle.jvmargs=-Xmx2048m\n" > gradle.properties
+            printf "plugins { id 'com.android.application' }\nandroid {\n  namespace 'com.gjappstudio'\n  compileSdk 34\n  defaultConfig {\n    applicationId 'com.gjappstudio'\n    minSdk 24\n    targetSdk 34\n    versionCode 1\n    versionName '1.0'\n  }\n  buildTypes { release { minifyEnabled false } }\n}\n" > app/build.gradle
+            if [ -f "AndroidManifest.xml" ]; then
+              cp AndroidManifest.xml app/src/main/AndroidManifest.xml
+            else
+              printf "<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\">\n  <application android:label=\"GJ App Studio\">\n    <activity android:name=\".MainActivity\" android:exported=\"true\">\n      <intent-filter>\n        <action android:name=\"android.intent.action.MAIN\" />\n        <category android:name=\"android.intent.category.LAUNCHER\" />\n      </intent-filter>\n    </activity>\n  </application>\n</manifest>\n" > app/src/main/AndroidManifest.xml
             fi
-            cat << 'EOF' > app/src/main/java/com/gjappstudio/MainActivity.java
-            package com.gjappstudio;
-            import android.app.Activity;
-            import android.os.Bundle;
-            import android.widget.TextView;
-            public class MainActivity extends Activity {
-              @Override
-              protected void onCreate(Bundle savedInstanceState) {
-                super.onCreate(savedInstanceState);
-                TextView tv = new TextView(this);
-                tv.setText("GJ App Studio");
-                setContentView(tv);
-              }
-            }
-            EOF
+            printf "package com.gjappstudio;\nimport android.app.Activity;\nimport android.os.Bundle;\nimport android.widget.TextView;\npublic class MainActivity extends Activity {\n  protected void onCreate(Bundle b) {\n    super.onCreate(b);\n    TextView t = new TextView(this);\n    t.setText(\"GJ App Studio\");\n    setContentView(t);\n  }\n}\n" > app/src/main/java/com/gjappstudio/MainActivity.java
             gradle wrapper --gradle-version 8.7 --distribution-type bin
           fi
       - name: Grant execute permission for gradlew
